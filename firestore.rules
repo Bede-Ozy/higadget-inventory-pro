@@ -1,0 +1,58 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 🔹 AUTH HELPERS
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the user is an admin by looking at their Firestore document
+    function isAdmin() {
+      return isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    function isSales() {
+      return isAuthenticated() && !isAdmin();
+    }
+
+    // 🔹 PRODUCTS
+    match /products/{id} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // 🔹 ORDERS
+    match /orders/{id} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update, delete: if false;
+    }
+
+    // 🔹 STOCK MOVEMENTS
+    match /stock_movements/{id} {
+      allow read: if isAuthenticated();
+      // Enforce role-based movement types
+      allow create: if isAuthenticated() && (
+        (request.resource.data.type == 'sale' && isSales()) ||
+        (request.resource.data.type in ['transfer', 'purchase'] && isAdmin())
+      );
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+
+    // 🔹 STOCKS
+    match /stocks/{id} {
+      allow read: if isAuthenticated();
+      // Primary DB Safety: Prevent negative stock
+      allow write: if isAuthenticated() && request.resource.data.quantity >= 0;
+    }
+
+    // 🔹 USERS
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.auth.uid == userId;
+      allow create, update, delete: if isAdmin();
+    }
+  }
+}
