@@ -140,6 +140,7 @@ const Login = () => {
                 {loading ? 'Signing in...' : 'Sign in'}
               </button>
               
+              {/* 
               <button
                 type="button"
                 onClick={bootstrapAdmin}
@@ -148,6 +149,7 @@ const Login = () => {
               >
                 Bootstrap Admin (First Time)
               </button>
+              */}
             </div>
           </form>
         </div>
