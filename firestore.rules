@@ -34,7 +34,7 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       // Enforce role-based movement types
       allow create: if isAuthenticated() && (
-        (request.resource.data.type == 'sale' && isSales()) ||
+        (request.resource.data.type == 'sale') ||
         (request.resource.data.type in ['transfer', 'purchase'] && isAdmin())
       );
       allow update: if isAdmin();
@@ -43,16 +43,23 @@ service cloud.firestore {
 
     // 🔹 STOCKS
     match /stocks/{id} {
-      allow read: if isAuthenticated();
-      // Primary DB Safety: Prevent negative stock
-      allow write: if isAuthenticated() && request.resource.data.quantity >= 0;
+      allow read: if isAuthenticated() && (isAdmin() || resource.data.location == 'shop');
+      // Only admins can do manual adjustments/purchases/transfers
+      // Sales users can only update quantity (presumably via sales flow)
+      allow write: if isAdmin() || (
+        isAuthenticated() && 
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'updatedAt']) &&
+        request.resource.data.quantity >= 0
+      );
     }
 
     // 🔹 USERS
     match /users/{userId} {
       allow read: if isAuthenticated();
+      // Users can create their own profile on first login
       allow create: if isAuthenticated() && request.auth.uid == userId;
-      allow create, update, delete: if isAdmin();
+      // Only admins can manage roles and other users
+      allow update, delete: if isAdmin();
     }
   }
 }

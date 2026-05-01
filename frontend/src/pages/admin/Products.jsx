@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { collection, getDocs, doc, runTransaction, deleteDoc, updateDoc } from 'firebase/firestore';
+import React, { useState, useEffect, useRef } from 'react';
+import { collection, getDocs, doc, runTransaction, deleteDoc, updateDoc, writeBatch } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useAuth } from '../../contexts/AuthContext';
-import { Package, Plus, Loader2, Tag, DollarSign, Folder, Barcode, ArrowRightLeft, Edit2, Trash2 } from 'lucide-react';
+import { Package, Plus, Loader2, Tag, DollarSign, Folder, Barcode, ArrowRightLeft, Edit2, Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Papa from 'papaparse';
 
 const Products = () => {
   const [products, setProducts] = useState([]);
@@ -14,6 +15,9 @@ const Products = () => {
   const [processing, setProcessing] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const { currentUser } = useAuth();
+
+  const fileInputRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
 
   // New/Edit Product Form
   const [formData, setFormData] = useState({
@@ -205,20 +209,150 @@ const Products = () => {
     }
   };
 
+  const handleFileUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setUploading(true);
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: (h) => h.trim().toUpperCase(),
+      complete: async (results) => {
+        try {
+          const rows = results.data;
+          if (rows.length === 0) throw new Error("CSV file is empty");
+
+          const chunks = [];
+          for (let i = 0; i < rows.length; i += 100) {
+            chunks.push(rows.slice(i, i + 100));
+          }
+
+          let successCount = 0;
+
+          for (const chunk of chunks) {
+            const batch = writeBatch(db);
+            
+            for (const row of chunk) {
+              const name = row['PRODUCT NAME'];
+              if (!name) continue;
+
+              const productId = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+              const costPrice = parseFloat(row['COST PRICE']) || 0;
+              const sellingPrice = parseFloat(row['SELLING PRICE']) || 0;
+              const shopQty = parseInt(row['SHOP QUANTITY']) || 0;
+              const warehouseQty = parseInt(row['WAREHOUSE QUANTITY']) || 0;
+
+              const productRef = doc(db, 'products', productId);
+              const warehouseStockRef = doc(db, 'stocks', `${productId}_warehouse`);
+              const shopStockRef = doc(db, 'stocks', `${productId}_shop`);
+
+              batch.set(productRef, {
+                name: name,
+                SKU: productId,
+                category: 'Uncategorized',
+                costPrice: costPrice,
+                sellingPrice: sellingPrice,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+              }, { merge: true });
+
+              batch.set(warehouseStockRef, {
+                productId,
+                location: 'warehouse',
+                quantity: warehouseQty,
+                updatedAt: new Date().toISOString()
+              }, { merge: true });
+
+              batch.set(shopStockRef, {
+                productId,
+                location: 'shop',
+                quantity: shopQty,
+                updatedAt: new Date().toISOString()
+              }, { merge: true });
+
+              if (warehouseQty > 0) {
+                const movementRef = doc(collection(db, 'stock_movements'));
+                batch.set(movementRef, {
+                  type: 'purchase',
+                  productId: productId,
+                  quantity: warehouseQty,
+                  from: 'supplier',
+                  to: 'warehouse',
+                  createdBy: currentUser.uid,
+                  createdAt: new Date().toISOString(),
+                  notes: 'CSV Bulk Upload'
+                });
+              }
+
+              if (shopQty > 0) {
+                const movementRef = doc(collection(db, 'stock_movements'));
+                batch.set(movementRef, {
+                  type: 'transfer',
+                  productId: productId,
+                  quantity: shopQty,
+                  from: 'warehouse',
+                  to: 'shop',
+                  createdBy: currentUser.uid,
+                  createdAt: new Date().toISOString(),
+                  notes: 'CSV Bulk Upload (Direct to Shop)'
+                });
+              }
+              successCount++;
+            }
+            await batch.commit();
+          }
+
+          toast.success(`Successfully uploaded ${successCount} products!`);
+          fetchProducts();
+        } catch (error) {
+          console.error("CSV Upload Error:", error);
+          toast.error("Failed to process CSV: " + error.message);
+        } finally {
+          setUploading(false);
+          if (fileInputRef.current) fileInputRef.current.value = '';
+        }
+      },
+      error: (error) => {
+        toast.error("Error reading CSV file");
+        setUploading(false);
+      }
+    });
+  };
+
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-8 gap-4">
         <div>
           <h1 className="text-3xl font-bold text-gray-900">Product Management</h1>
           <p className="text-gray-600 mt-2">Manage your catalog and product pricing.</p>
         </div>
-        <button 
-          onClick={() => { setIsEditing(false); setFormData({ name: '', SKU: '', category: '', costPrice: '', sellingPrice: '' }); setShowAddModal(true); }}
-          className="bg-brand-purple text-white px-6 py-3 rounded-xl font-bold flex items-center shadow-lg hover:bg-purple-700 transition-all"
-        >
-          <Plus className="w-5 h-5 mr-2" />
-          Add Product
-        </button>
+        <div className="flex space-x-3 w-full sm:w-auto">
+          <input 
+            type="file" 
+            accept=".csv" 
+            ref={fileInputRef} 
+            onChange={handleFileUpload} 
+            className="hidden" 
+          />
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="flex-1 sm:flex-none bg-white border border-gray-200 text-gray-700 px-4 sm:px-6 py-3 rounded-xl font-bold flex items-center justify-center shadow-sm hover:bg-gray-50 transition-all disabled:opacity-50"
+          >
+            {uploading ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <Upload className="w-5 h-5 mr-2" />}
+            <span className="hidden sm:inline">{uploading ? 'Uploading...' : 'Upload CSV'}</span>
+            <span className="sm:hidden">{uploading ? 'Wait...' : 'CSV'}</span>
+          </button>
+          <button 
+            onClick={() => { setIsEditing(false); setFormData({ name: '', SKU: '', category: '', costPrice: '', sellingPrice: '' }); setShowAddModal(true); }}
+            className="flex-1 sm:flex-none bg-brand-purple text-white px-4 sm:px-6 py-3 rounded-xl font-bold flex items-center justify-center shadow-lg hover:bg-purple-700 transition-all"
+          >
+            <Plus className="w-5 h-5 sm:mr-2" />
+            <span className="hidden sm:inline">Add Product</span>
+            <span className="sm:hidden">Add</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

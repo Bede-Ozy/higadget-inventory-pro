@@ -251,9 +251,16 @@ const Inventory = () => {
                             </span>
                           </td>
                           <td className="px-6 py-4 text-center">
-                            <span className={`px-3 py-1 rounded-full text-sm font-bold ${sStock < 10 ? 'bg-orange-100 text-orange-700' : 'bg-gray-100 text-gray-700'}`}>
-                              {sStock}
-                            </span>
+                            <div className="flex flex-col items-center gap-1">
+                              <span className={`px-3 py-1 rounded-full text-sm font-bold transition-all ${
+                                sStock <= 5 ? 'bg-red-600 text-white animate-pulse ring-4 ring-red-100' : 
+                                sStock < 10 ? 'bg-orange-100 text-orange-700' : 
+                                'bg-gray-100 text-gray-700'
+                              }`}>
+                                {sStock}
+                              </span>
+                              {sStock <= 5 && <span className="text-[10px] font-bold text-red-600 uppercase">Critical</span>}
+                            </div>
                           </td>
                         </tr>
                       );

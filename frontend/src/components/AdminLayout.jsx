@@ -9,6 +9,7 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -57,18 +58,27 @@ const AdminLayout = () => {
 
       {/* Sidebar */}
       <aside className={`
-        fixed md:static inset-y-0 left-0 z-40 w-64 bg-white shadow-xl md:shadow-md flex flex-col transition-transform duration-300 ease-in-out
+        fixed md:static inset-y-0 left-0 z-40 bg-white shadow-xl md:shadow-md flex flex-col transition-all duration-300 ease-in-out
         ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
+        ${isCollapsed ? 'md:w-20' : 'md:w-64'} w-64
       `}>
-        <div className="p-6 hidden md:flex items-center space-x-3">
-          <div className="bg-brand-purple p-2 rounded-lg">
+        <div 
+          className={`p-6 hidden md:flex items-center cursor-pointer transition-all hover:bg-gray-50 ${isCollapsed ? 'justify-center' : ''}`}
+          onClick={() => setIsCollapsed(!isCollapsed)}
+          title="Toggle Sidebar"
+        >
+          <div className="bg-brand-purple p-2 rounded-lg shrink-0">
             <Package className="w-6 h-6 text-white" />
           </div>
-          <span className="text-xl font-bold text-brand-dark">Hi-Gadget</span>
+          <span className={`text-xl font-bold text-brand-dark whitespace-nowrap transition-all duration-300 overflow-hidden ${
+            isCollapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[200px] opacity-100 ml-3'
+          }`}>
+            Hi-Gadget
+          </span>
         </div>
 
         <div className="flex-1 px-4 space-y-2 mt-6">
-          {navItems.map((item) => {
+          {navItems.map((item, index) => {
             const isActive = location.pathname === item.path;
             const Icon = item.icon;
             return (
@@ -76,29 +86,48 @@ const AdminLayout = () => {
                 key={item.path}
                 to={item.path}
                 onClick={closeSidebar}
-                className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-colors ${
+                title={isCollapsed ? item.name : undefined}
+                className={`flex items-center py-3 rounded-lg transition-all ${
+                  isCollapsed ? 'justify-center px-0' : 'px-4'
+                } ${
                   isActive
                     ? 'bg-brand-purple text-white shadow-md'
                     : 'text-gray-600 hover:bg-purple-50 hover:text-brand-purple'
                 }`}
               >
-                <Icon className="w-5 h-5" />
-                <span className="font-medium">{item.name}</span>
+                <Icon className="w-5 h-5 shrink-0" />
+                <span 
+                  className={`font-medium whitespace-nowrap transition-all duration-500 transform overflow-hidden ${
+                    isCollapsed ? 'max-w-0 opacity-0 translate-y-4 ml-0' : 'max-w-[200px] opacity-100 translate-y-0 ml-3'
+                  }`}
+                  style={{ transitionDelay: isCollapsed ? '0ms' : `${index * 50}ms` }}
+                >
+                  {item.name}
+                </span>
               </Link>
             );
           })}
         </div>
 
         <div className="p-4 border-t border-gray-100">
-          <div className="px-4 py-2 mb-4 text-xs text-gray-400 truncate bg-gray-50 rounded-lg">
-            {currentUser?.email}
+          <div className={`transition-all duration-300 overflow-hidden ${isCollapsed ? 'max-h-0 opacity-0 mb-0' : 'max-h-12 opacity-100 mb-4'}`}>
+            <div className="px-4 py-2 text-xs text-gray-400 truncate bg-gray-50 rounded-lg">
+              {currentUser?.email}
+            </div>
           </div>
           <button
             onClick={handleLogout}
-            className="flex items-center space-x-3 px-4 py-3 w-full text-left text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+            title={isCollapsed ? "Logout" : undefined}
+            className={`flex items-center w-full text-left text-red-600 hover:bg-red-50 rounded-lg transition-all ${
+              isCollapsed ? 'justify-center px-0 py-3' : 'px-4 py-3'
+            }`}
           >
-            <LogOut className="w-5 h-5" />
-            <span className="font-medium">Logout</span>
+            <LogOut className="w-5 h-5 shrink-0" />
+            <span className={`font-medium whitespace-nowrap transition-all duration-300 overflow-hidden ${
+              isCollapsed ? 'max-w-0 opacity-0 ml-0' : 'max-w-[100px] opacity-100 ml-3'
+            }`}>
+              Logout
+            </span>
           </button>
         </div>
       </aside>

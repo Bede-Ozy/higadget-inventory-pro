@@ -3,12 +3,12 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 export const firebaseConfig = {
-  apiKey: "AIzaSyCzSed3Qg5Li61gvRZThmfcQoVsADdRSF4",
-  authDomain: "inventory-manager-pro-db855.firebaseapp.com",
-  projectId: "inventory-manager-pro-db855",
-  storageBucket: "inventory-manager-pro-db855.firebasestorage.app",
-  messagingSenderId: "853570227210",
-  appId: "1:853570227210:web:3f182a4761a8456fd723f3"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID
 };
 
 const app = initializeApp(firebaseConfig);
