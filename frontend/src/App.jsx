@@ -6,7 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 // Admin Pages (Placeholders for now)
 import AdminLayout from './components/AdminLayout';
 import AdminDashboard from './pages/admin/Dashboard';
-import CreateUser from './pages/admin/CreateUser';
+import Users from './pages/admin/Users';
 import Inventory from './pages/admin/Inventory';
 import Products from './pages/admin/Products';
 import Movements from './pages/admin/Movements';
@@ -29,7 +29,7 @@ function App() {
         </ProtectedRoute>
       }>
         <Route index element={<AdminDashboard />} />
-        <Route path="create-user" element={<CreateUser />} />
+        <Route path="users" element={<Users />} />
         <Route path="inventory" element={<Inventory />} />
         <Route path="products" element={<Products />} />
         <Route path="movements" element={<Movements />} />

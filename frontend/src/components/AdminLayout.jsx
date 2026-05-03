@@ -25,7 +25,7 @@ const AdminLayout = () => {
     { name: 'Inventory', path: '/admin/inventory', icon: Package },
     { name: 'Products', path: '/admin/products', icon: Tag },
     { name: 'History', path: '/admin/movements', icon: History },
-    { name: 'Create User', path: '/admin/create-user', icon: Users },
+    { name: 'Staff', path: '/admin/users', icon: Users },
   ];
 
   const closeSidebar = () => setIsSidebarOpen(false);

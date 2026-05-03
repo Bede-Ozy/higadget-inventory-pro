@@ -56,10 +56,8 @@ service cloud.firestore {
     // 🔹 USERS
     match /users/{userId} {
       allow read: if isAuthenticated();
-      // Users can create their own profile on first login
-      allow create: if isAuthenticated() && request.auth.uid == userId;
-      // Only admins can manage roles and other users
-      allow update, delete: if isAdmin();
+      // Only admins can create, manage roles, or delete staff profiles
+      allow write: if isAdmin();
     }
   }
 }
